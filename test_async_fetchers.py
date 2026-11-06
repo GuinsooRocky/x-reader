@@ -289,7 +289,51 @@ def test_blocking_runtime_propagates_exception_and_cancellation():
         release.set()
 
 
+_XHS_URL = "https://www.xiaohongshu.com/explore/abc?xsec_token=t"
+
+
+def _run_xhs_with_jina(content, title):
+    from sf_reader_all.fetchers.xhs import fetch_xhs
+
+    async def fake_jina(url):
+        return {"title": title, "content": content, "url": url}
+
+    with patch("sf_reader_all.fetchers.xhs.fetch_via_jina_async", fake_jina), \
+            patch("sf_reader_all.fetchers.browser.get_session_path",
+                  return_value="/nonexistent/xhs-session.json"):
+        return asyncio.run(fetch_xhs(_XHS_URL))
+
+
+def test_xhs_english_login_redirect_falls_through_to_browser():
+    stub = (
+        f"URL Source: {_XHS_URL}\n\n"
+        "Final URL: https://www.rednote.com/login?redirectPath=x\n\n"
+        "Markdown Content:\nLog in to get notes tailored just for you\n"
+    )
+    try:
+        _run_xhs_with_jina(stub, "Title: Log in - rednote - share, connect, love")
+    except RuntimeError as e:
+        assert "no saved session" in str(e)
+    else:
+        raise AssertionError("English login page was returned as note content")
+
+
+def test_xhs_real_note_is_returned_from_jina():
+    body = (
+        f"URL Source: {_XHS_URL}\n\n"
+        f"Final URL: {_XHS_URL}\n\n"
+        "Markdown Content:\n笔记正文\n"
+    )
+    result = _run_xhs_with_jina(body, "笔记标题")
+    assert result["content"] == body
+    assert result["platform"] == "xhs"
+
+
 if __name__ == "__main__":
+    test_xhs_english_login_redirect_falls_through_to_browser()
+    print("PASS: XHS English login redirect falls through")
+    test_xhs_real_note_is_returned_from_jina()
+    print("PASS: XHS real note returned from Jina")
     test_bilibili_requests_run_concurrently_without_network()
     print("PASS: Bilibili requests overlap")
     test_rss_parser_runs_concurrently_without_network()

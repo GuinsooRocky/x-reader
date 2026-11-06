@@ -9,6 +9,8 @@ Xiaohongshu (RED) note fetcher — three-tier fallback:
 Install browser tier: pip install "sf-reader-all[browser]" && playwright install chromium
 """
 
+import re
+
 from loguru import logger
 from typing import Dict, Any
 from pathlib import Path
@@ -35,8 +37,11 @@ async def fetch_xhs(
         data = await fetch_via_jina_async(url)
         content = data.get("content", "")
         title = data.get("title", "")
+        # XHS now also redirects logged-out visitors to an English rednote.com
+        # login page, so check Jina's "Final URL:" line instead of page text.
         is_login_wall = (
-            "小红书 - 你的生活兴趣社区" in title
+            re.search(r"^Final URL:\s*\S*/login", content, re.M) is not None
+            or "小红书 - 你的生活兴趣社区" in title
             or "登录后推荐更懂你的笔记" in content
         )
         # Jina sometimes "succeeds" but returns the full page — nav links plus
