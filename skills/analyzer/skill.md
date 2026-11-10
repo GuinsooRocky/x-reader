@@ -14,7 +14,7 @@ When user sends content (URL, text, or transcript) with analysis intent:
 
 ### Step 1: Get Content
 
-**首选 `sf-reader-all`**（本机 Python CLI，`/Users/lengmo/.local/bin/sf-reader-all`），它内部按平台三层 fallback（Jina → Playwright headless → 登录态浏览器），微信/小红书/B 站这种风控站点也能抓。
+**首选 `sf-reader-all`**（本机 Python CLI，`~/.local/bin/sf-reader-all`），它内部按平台三层 fallback（Jina → Playwright headless → 登录态浏览器），微信/小红书/B 站这种风控站点也能抓。
 
 | Input | Tool |
 |-------|------|
